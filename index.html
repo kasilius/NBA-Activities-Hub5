@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الكيمياء - مدرسة ناصر العطية</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #0284c7; --bg: #f1f5f9; --border: #e2e8f0; }
+        body, html { margin: 0; padding: 0; height: 100%; font-family: 'Tajawal', sans-serif; background: var(--bg); overflow: hidden; }
+        #app { display: flex; height: 100vh; width: 100vw; }
+
+        .dot-pointer { position: fixed; pointer-events: none; z-index: 9999; border-radius: 50%; transform: translate(-50%, -50%); display: none; border: 1px solid rgba(255,255,255,0.5); box-shadow: 0 0 5px rgba(0,0,0,0.2); }
+
+        .sidebar { width: 320px; background: #fff; border-left: 2px solid var(--border); display: flex; flex-direction: column; transition: 0.3s; z-index: 100; }
+        .sidebar-hidden { margin-right: -320px; }
+
+        .scroll-area { flex: 1; padding: 15px; overflow-y: auto; }
+        .lesson-title-box { background: #f0f9ff; border: 2px dashed var(--primary); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: center; }
+        
+        .goal-card { border: 2px solid var(--border); border-radius: 15px; margin-bottom: 12px; overflow: hidden; }
+        .goal-header { padding: 15px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: var(--primary); cursor: pointer; background: #fff; }
+        .goal-header.active { background: var(--primary) !important; color: #fff !important; }
+        .goal-body { padding: 20px; color: #000; font-size: 1.3rem; font-weight: 800; background: #fff; border: 3px solid var(--primary); border-top: none; text-align: center; }
+
+        .sidebar-footer { background: #fff; border-top: 3px solid var(--primary); }
+        .tools-header { padding: 15px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: var(--primary); cursor: pointer; background: #f8fafc; }
+        .tools-content { padding: 15px; background: #f8fafc; border-top: 1px solid var(--border); }
+        
+        .btn-toggle-pen { width: 100%; padding: 10px; border-radius: 10px; border: 2px solid var(--primary); background: #fff; color: var(--primary); font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-toggle-pen.active { background: var(--primary); color: #fff; }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+        .tabs-nav { background: #fff; padding: 12px 15px; display: flex; gap: 12px; border-bottom: 3px solid var(--primary); z-index: 110; align-items: center; }
+        .tab-link { padding: 10px 20px; border-radius: 12px; border: 2px solid var(--border); background: #f8fafc; cursor: pointer; font-weight: 800; transition: 0.2s; white-space: nowrap; }
+        .tab-link.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .nav-actions { margin-right: auto; display: flex; align-items: center; gap: 15px; }
+        .nav-btn { background: none; border: none; color: var(--primary); cursor: pointer; transition: transform 0.2s; }
+        .nav-btn:hover { transform: scale(1.1); }
+
+        .stage-box { flex: 1; position: relative; background: #fff; margin: 15px; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        iframe { width: 100%; height: 100%; border: none; }
+        
+        canvas { position: absolute; top:0; left:0; width:100%; height:100%; z-index: 10; pointer-events: none; }
+        canvas.drawing-active { pointer-events: auto; cursor: none; }
+
+        .toggle-side { position: absolute; top: 50%; right: 0; transform: translateY(-50%); width: 25px; height: 80px; background: #fff; border: 1px solid var(--border); border-radius: 12px 0 0 12px; cursor: pointer; z-index: 105; display: flex; align-items: center; justify-content: center; color: var(--primary); }
+
+        .admin-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .admin-content { background: #fff; padding: 25px; border-radius: 20px; width: 550px; max-width: 95%; max-height: 90vh; overflow-y: auto; direction: rtl; }
+        .admin-section { border: 1px solid #eee; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+        .tab-item-edit { display: flex; gap: 10px; margin-bottom: 8px; background: #f8fafc; padding: 8px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="pen-dot" class="dot-pointer" :style="{ width: pSize+'px', height: pSize+'px', backgroundColor: pColor }"></div>
+
+    <aside class="sidebar" :class="{'sidebar-hidden': isFullSide}">
+        <div style="padding: 15px; text-align: center; border-bottom: 2px solid #f0f9ff;">
+            <h2 style="color: var(--primary); margin: 0; font-weight: 800;">قسم الكيمياء 🔬</h2>
+        </div>
+
+        <div class="scroll-area">
+            <div class="lesson-title-box">
+                <small>موضوع الدرس:</small>
+                <h3>{{ lessonTitle }}</h3>
+            </div>
+
+            <div v-for="(goal, i) in goals" :key="i" class="goal-card">
+                <div class="goal-header" :class="{active: activeGoal === i}" @click="activeGoal = (activeGoal === i ? null : i)">
+                    <span>الهدف {{ i + 1 }}</span>
+                    <i :class="activeGoal === i ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
+                </div>
+                <div v-if="activeGoal === i" class="goal-body animate__animated animate__fadeInUp">
+                    {{ goal }}
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="tools-header" @click="toolsExpanded = !toolsExpanded">
+                <span><i class="fas fa-paint-brush" style="margin-left:8px"></i> أدوات الخط</span>
+                <i :class="toolsExpanded ? 'fas fa-chevron-down' : 'fas fa-chevron-up'"></i>
+            </div>
+            <div v-if="toolsExpanded" class="tools-content animate__animated animate__slideInUp">
+                <button class="btn-toggle-pen" :class="{active: isPen}" @click="isPen = !isPen">
+                    <i class="fas fa-pencil-alt"></i> {{ isPen ? 'إيقاف القلم' : 'تفعيل القلم' }}
+                </button>
+                <div style="margin:10px 0;">
+                    <label style="font-size:0.8rem; font-weight:bold">السمك: {{ pSize }}px</label>
+                    <input type="range" min="2" max="50" v-model="pSize" style="width:100%;">
+                </div>
+                <div style="margin-bottom:10px;">
+                    <input type="color" v-model="pColor" style="width:100%; height:30px; border:none; cursor:pointer;">
+                </div>
+                <button @click="clearBoard" style="width:100%; padding:8px; color:red; border:1px solid #fecaca; border-radius:8px; background:none; cursor:pointer;">مسح السبورة</button>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <button class="toggle-side" @click="isFullSide = !isFullSide">
+            <i :class="isFullSide ? 'fas fa-chevron-left' : 'fas fa-chevron-right'"></i>
+        </button>
+
+        <nav class="tabs-nav">
+            <button v-for="(tab, i) in tabs" :key="i" @click="currentTab = i" :class="['tab-link', { active: currentTab === i }]">
+                {{ tab.name }}
+            </button>
+            
+            <div class="nav-actions">
+                <!-- زر ملء الشاشة المضاف -->
+                <button @click="toggleFullscreen" class="nav-btn" title="ملء الشاشة">
+                    <i :class="isFullscreen ? 'fas fa-compress fa-2x' : 'fas fa-expand fa-2x'"></i>
+                </button>
+                <!-- زر الإعدادات -->
+                <button @click="openAdmin" class="nav-btn" title="الإعدادات">
+                    <i class="fas fa-cog fa-2x"></i>
+                </button>
+            </div>
+        </nav>
+        
+        <div class="stage-box" id="mainStage">
+            <iframe v-if="tabs.length > 0" :src="tabs[currentTab].url"></iframe>
+            <canvas id="drawLayer" :class="{'drawing-active': isPen}"></canvas>
+        </div>
+    </main>
+
+    <div v-if="showAdmin" class="admin-overlay">
+        <div class="admin-content animate__animated animate__zoomIn">
+            <h3>إعدادات الدرس ⚙️</h3>
+            <div class="admin-section">
+                <h4>العنوان والأهداف</h4>
+                <input v-model="tempTitle" style="width:100%; padding:10px; margin-bottom:10px; border-radius:8px; border:1px solid #ccc;">
+                <textarea v-model="tempGoals" style="width:100%; height:80px; padding:10px; border-radius:8px; border:1px solid #ccc;"></textarea>
+            </div>
+            <div class="admin-section">
+                <h4>إدارة التابات</h4>
+                <div v-for="(t, index) in tempTabs" :key="index" class="tab-item-edit">
+                    <input v-model="t.name" placeholder="الاسم" style="flex:1;">
+                    <input v-model="t.url" placeholder="الرابط" style="flex:2;">
+                    <button @click="tempTabs.splice(index,1)" style="color:red; border:none; background:none; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                </div>
+                <button @click="tempTabs.push({name:'', url:''})" style="width:100%; padding:8px; margin-top:10px; border:1px dashed green; color:green; cursor:pointer;">+ إضافة تاب</button>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button @click="saveSettings" style="flex:2; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:10px; cursor:pointer;">حفظ</button>
+                <button @click="showAdmin = false" style="flex:1; padding:12px; background:#64748b; color:#fff; border:none; border-radius:10px; cursor:pointer;">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const lessonTitle = ref(localStorage.getItem('title') || 'موضوع الدرس');
+            const goals = ref(JSON.parse(localStorage.getItem('goals')) || ['الهدف الأول']);
+            const tabs = ref(JSON.parse(localStorage.getItem('tabs')) || [{name: 'النشاط', url: ''}]);
+            
+            const showAdmin = ref(false);
+            const isFullscreen = ref(false);
+            const tempTitle = ref('');
+            const tempGoals = ref('');
+            const tempTabs = ref([]);
+
+            const currentTab = ref(0);
+            const isFullSide = ref(false);
+            const isPen = ref(false);
+            const pSize = ref(8);
+            const pColor = ref('#0284c7');
+            const toolsExpanded = ref(false);
+            const activeGoal = ref(null);
+
+            const openAdmin = () => {
+                tempTitle.value = lessonTitle.value;
+                tempGoals.value = goals.value.join('\n');
+                tempTabs.value = JSON.parse(JSON.stringify(tabs.value));
+                showAdmin.value = true;
+            };
+
+            const saveSettings = () => {
+                lessonTitle.value = tempTitle.value;
+                goals.value = tempGoals.value.split('\n').filter(g => g.trim());
+                tabs.value = tempTabs.value.filter(t => t.name && t.url);
+                localStorage.setItem('title', lessonTitle.value);
+                localStorage.setItem('goals', JSON.stringify(goals.value));
+                localStorage.setItem('tabs', JSON.stringify(tabs.value));
+                showAdmin.value = false;
+            };
+
+            const toggleFullscreen = () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(err => {
+                        alert(`خطأ في تفعيل ملء الشاشة: ${err.message}`);
+                    });
+                    isFullscreen.value = true;
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                        isFullscreen.value = false;
+                    }
+                }
+            };
+
+            let ctx, canvas, dot;
+            onMounted(() => {
+                canvas = document.getElementById('drawLayer');
+                dot = document.getElementById('pen-dot');
+                ctx = canvas.getContext('2d');
+
+                const resize = () => {
+                    canvas.width = canvas.offsetWidth;
+                    canvas.height = canvas.offsetHeight;
+                };
+                window.addEventListener('resize', resize);
+                
+                // تحديث أيقونة الشاشة عند الخروج بزر Esc
+                document.addEventListener('fullscreenchange', () => {
+                    isFullscreen.value = !!document.fullscreenElement;
+                });
+
+                resize();
+
+                window.addEventListener('mousemove', (e) => {
+                    if(isPen.value) {
+                        dot.style.display = 'block';
+                        dot.style.left = e.clientX + 'px';
+                        dot.style.top = e.clientY + 'px';
+                    } else { dot.style.display = 'none'; }
+                });
+
+                let drawing = false;
+                canvas.onmousedown = () => { if(isPen.value) drawing = true; };
+                canvas.onmouseup = () => { drawing = false; ctx.beginPath(); };
+                
+                canvas.onmousemove = (e) => {
+                    if(!drawing || !isPen.value) return;
+                    const rect = canvas.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+                    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+                    ctx.lineWidth = pSize.value;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = pColor.value;
+
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                };
+            });
+
+            return { 
+                lessonTitle, goals, tabs, showAdmin, isFullscreen, tempTitle, tempGoals, tempTabs, 
+                currentTab, isFullSide, isPen, pSize, pColor, toolsExpanded, activeGoal, 
+                openAdmin, saveSettings, toggleFullscreen, 
+                clearBoard: () => ctx.clearRect(0,0,canvas.width,canvas.height) 
+            }
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
